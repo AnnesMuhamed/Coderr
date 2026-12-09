@@ -48,7 +48,7 @@ class OfferListCreativeView(generics.ListCreateAPIView):
         return OfferListSerializer
 
     def perform_create(self, serializer):
-        """Saves the new offer with the current user as creator"""
+        """Saves the new offer with the current user as creator."""
         serializer.save(user=self.request.user)
 
 
