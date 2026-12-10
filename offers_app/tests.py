@@ -101,3 +101,34 @@ class OfferCreateTests(APITestCase):
         self.offer_data['details'].pop()
         response = self.client.post(self.url, self.offer_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class OfferFilterTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.other_user = create_user_with_profile('lisa', 'business')
+        create_offer(self.business_user, 'Logo Design')
+        create_offer(self.other_user, 'Website Design')
+        self.url = reverse('offer-list')
+
+    def test_filter_by_creator_id(self):
+        params = {'creator_id': self.business_user.id}
+        response = self.client.get(self.url, params)
+        self.assertEqual(response.data['count'], 1)
+
+    def test_filter_by_min_price(self):
+        response = self.client.get(self.url, {'min_price': 150})
+        self.assertEqual(response.data['count'], 0)
+
+    def test_filter_by_max_delivery(self):
+        response = self.client.get(self.url, {'max_delivery_time': 2})
+        self.assertEqual(response.data['count'], 0)
+
+    def test_search_by_title(self):
+        response = self.client.get(self.url, {'search': 'Logo'})
+        self.assertEqual(response.data['count'], 1)
+
+    def test_invalid_query_param(self):
+        response = self.client.get(self.url, {'min_price': 'abc'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
