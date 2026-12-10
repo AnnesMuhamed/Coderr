@@ -159,3 +159,14 @@ class OfferDetailTests(APITestCase):
         data = {'title': 'New Title'}
         response = self.client.patch(self.url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_owner_can_delete_offer(self):
+        authenticate(self.client, self.business_user)
+        response = self.client.patch(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(Offer.objects.count(), 0)
+
+    def test_other_user_cannot_delete_offer(self):
+        authenticate(self.client, self.other_user)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
