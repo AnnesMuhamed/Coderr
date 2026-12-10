@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from auth_app.models import UserProfile
@@ -35,11 +36,18 @@ def create_offer(user, title='Website Design'):
     return offer
 
 
+def authenticate(client, user):
+    """Create a token for the user and adds it to the client."""
+    token = Token.objects.create(user=user)
+    client.credentials(HTTP_AUTHORIZATION='Token ' + token.key)
+
+
 class OfferListTest(APITestCase):
 
     def setUp(self):
         self.business_user = create_user_with_profile('kevin', 'business')
         self.url = reverse('offer-list')
+
 
     def test_list_offers_without_token(self):
         create_offer(self.business_user)
@@ -47,9 +55,49 @@ class OfferListTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['count'], 1)
 
+
     def test_list_offers_is_paginated(self):
         for number in range(7):
             create_offer(self.business_user, f'Offer {number}')
         response = self.client.get(self.url)
         self.assertEqual(response.data['count'], 7)
         self.assertEqual(len(response.data['results']), 6)
+
+
+class OfferCreateTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.customer_user = create_user_with_profile('sarah', 'customer')
+        self.url = reverse('offer-list')
+        self.offer_data = {
+            'title': 'Logo Design',
+            'description': 'Professional logos for your company.',
+            'details': get_details_data(),
+        }
+
+
+    def test_business_user_can_create_offer(self):
+        authenticate(self.client, self.business_user)
+        response = self.client.post(self.url, self.offer_data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Offer.objects.count(), 1)
+        self.assertEqual(len(response.data['details']), 3)
+
+
+    def test_customer_user_cannot_create_offer(self):
+        authenticate(self.client, self.customer_user)
+        response = self.client.post(self.url, self.offer_data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_create_offer_whithout_token(self):
+        response = self.client.post(self.url, self.offer_data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+    def test_create_offer_with_two_details(self):
+        authenticate(self.client, self.business_user)
+        self.offer_data['details'].pop()
+        response = self.client.post(self.url, self.offer_data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
