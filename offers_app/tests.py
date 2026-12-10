@@ -48,13 +48,11 @@ class OfferListTest(APITestCase):
         self.business_user = create_user_with_profile('kevin', 'business')
         self.url = reverse('offer-list')
 
-
     def test_list_offers_without_token(self):
         create_offer(self.business_user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['count'], 1)
-
 
     def test_list_offers_is_paginated(self):
         for number in range(7):
@@ -76,7 +74,6 @@ class OfferCreateTests(APITestCase):
             'details': get_details_data(),
         }
 
-
     def test_business_user_can_create_offer(self):
         authenticate(self.client, self.business_user)
         response = self.client.post(self.url, self.offer_data, format='json')
@@ -84,17 +81,14 @@ class OfferCreateTests(APITestCase):
         self.assertEqual(Offer.objects.count(), 1)
         self.assertEqual(len(response.data['details']), 3)
 
-
     def test_customer_user_cannot_create_offer(self):
         authenticate(self.client, self.customer_user)
         response = self.client.post(self.url, self.offer_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-
     def test_create_offer_whithout_token(self):
         response = self.client.post(self.url, self.offer_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
 
     def test_create_offer_with_two_details(self):
         authenticate(self.client, self.business_user)
@@ -132,3 +126,36 @@ class OfferFilterTests(APITestCase):
     def test_invalid_query_param(self):
         response = self.client.get(self.url, {'min_price': 'abc'})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class OfferDetailTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.other_user = create_user_with_profile('lisa', 'business')
+        self.offer = create_offer(self.business_user)
+        self.url = reverse('offer-detail', kwargs={'pk': self.offer.id})
+
+    def test_get_offer_without_token(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_owner_can_update_title(self):
+        authenticate(self.client, self.business_user)
+        data = {'title': 'New Title'}
+        response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['title'], 'New Title')
+
+    def test_owner_can_update_package_price(self):
+        authenticate(self.client, self.business_user)
+        data = {'details': [{'offer_type': 'basic', 'price': 150}]}
+        self.client.patch(self.url, data, format='json')
+        basic = self.offer.details.get(offer_type='basic')
+        self.assertEqual(basic.price, 150)
+
+    def test_other_user_cannot_update_offer(self):
+        authenticate(self.client, self.other_user)
+        data = {'title': 'New Title'}
+        response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
