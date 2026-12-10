@@ -162,7 +162,7 @@ class OfferDetailTests(APITestCase):
 
     def test_owner_can_delete_offer(self):
         authenticate(self.client, self.business_user)
-        response = self.client.patch(self.url)
+        response = self.client.delete(self.url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(Offer.objects.count(), 0)
 
@@ -170,3 +170,24 @@ class OfferDetailTests(APITestCase):
         authenticate(self.client, self.other_user)
         response = self.client.delete(self.url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class OfferPackageTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        offer = create_offer(self.business_user)
+        self.package = offer.details.get(offer_type='basic')
+        self.url = reverse(
+            'offerdetail-detail', kwargs={'pk': self.package.id}
+        )
+
+    def test_get_package_with_token(self):
+        authenticate(self.client, self.business_user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['price'], 100)
+
+    def test_get_package_without_token(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
