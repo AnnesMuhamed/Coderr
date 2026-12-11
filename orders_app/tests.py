@@ -102,3 +102,46 @@ class OrderUpdateTests(APITestCase):
         data = {'status': 'finished'}
         response = self.client.patch(self.url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class OrderDeleteAndCountTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.customer_user = create_user_with_profile('sarah', 'customer')
+        self.order = create_order(self.customer_user, self.business_user)
+        create_order(self.customer_user, self.business_user, 'completed')
+
+    def test_admin_can_delete_order(self):
+        admin = User.objects.create_user(
+            username='admin', password='restpass123', is_staff=True
+        )
+        authenticate(self.client, admin)
+        url = reverse('order-detail', kwargs={'pk': self.order.id})
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_business_user_cannot_delete_order(self):
+        authenticate(self.client, self.business_user)
+        url = reverse('order-detail', kwargs={'pk': self.order.id})
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_order_count(self):
+        authenticate(self.client, self.customer_user)
+        kwargs = {'business_user_id': self.business_user.id}
+        response = self.client.get(reverse('order-count', kwargs=kwargs))
+        self.assertEqual(response.data['order_count'], 1)
+
+    def completed_order_count(self):
+        authenticate(self.client, self.customer_user)
+        kwargs = {'business_user_id': self.customer_user.id}
+        url = reverse('completed-order-count', kwargs=kwargs)
+        response = self.client.get(url)
+        self.assertEqual(response.data['completed_order_count'], 1)
+
+    def test_order_count_for_unknown_business_user(self):
+        authenticate(self.client, self.customer_user)
+        kwargs = {'business_user_id': self.customer_user.id}
+        response = self.client.get(reverse('order-count', kwargs=kwargs))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
