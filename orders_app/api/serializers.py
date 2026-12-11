@@ -7,6 +7,7 @@ from orders_app.models import Order
 
 class OrderSerializer(serializers.ModelSerializer):
     """Shows an order and lets the business user change its status."""
+
     class Meta:
         model = Order
         fields = [
@@ -21,26 +22,26 @@ class OrderSerializer(serializers.ModelSerializer):
         ]
 
 
-    class OrderCreateSerializer(serializers.ModelSerializer):
-        """Creates an order from one offer package."""
+class OrderCreateSerializer(serializers.ModelSerializer):
+    """Creates an order from one offer package."""
 
-        offer_detail_id = serializers.CharField(write_only=True)
+    offer_detail_id = serializers.IntegerField(write_only=True)
 
-        class Meta:
-            model = Order
-            fields = ['offer_detail_id']
+    class Meta:
+        model = Order
+        fields = ['offer_detail_id']
 
-        def create(self, validated_data):
-            """Copies the package data into a new order"""
-            detail_id = self.validated_data['offer_detail_id']
-            detail = get_object_or_404(OfferDetail, id=detail_id)
-            return Order.objects.create(
-                customer_user=validated_data['customer_user'],
-                business_user=detail.offer.user,
-                title=detail.title,
-                revisions=detail.revisions,
-                delivery_time_in_days=detail.delivery_time_in_days,
-                price=detail.price,
-                features=detail.features,
-                offer_type=detail.offer_type,
-            )
+    def create(self, validated_data):
+        """Copies the package data into a new order."""
+        detail_id = validated_data['offer_detail_id']
+        detail = get_object_or_404(OfferDetail, id=detail_id)
+        return Order.objects.create(
+            customer_user=validated_data['customer_user'],
+            business_user=detail.offer.user,
+            title=detail.title,
+            revisions=detail.revisions,
+            delivery_time_in_days=detail.delivery_time_in_days,
+            price=detail.price,
+            features=detail.features,
+            offer_type=detail.offer_type,
+        )
