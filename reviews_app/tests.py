@@ -54,3 +54,33 @@ class ReviewCreateTests(APITestCase):
         self.data['rating'] = 6
         response = self.client.post(self.url, self.data, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ReviewListTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.other_business = create_user_with_profile('lisa', 'business')
+        self.customer_user = create_user_with_profile('sarah', 'customer')
+        create_review(self.customer_user, self.business_user, 5)
+        create_review(self.customer_user, self.other_business, 2)
+        self.url = reverse('review-list')
+        authenticate(self.client, self.customer_user)
+
+    def test_list_reviews(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+
+    def test_filter_by_business_user_id(self):
+        params = {'business_user_id': self.business_user.id}
+        response = self.client.get(self.url, params)
+        self.assertEqual(len(response.data), 1)
+
+    def test_order_by_rating(self):
+        response = self.client.get(self.url, {'ordering': 'rating'})
+        self.assertEqual(response.data[0]['rating'], 2)
+
+    def test_invalid_filter_value(self):
+        response = self.client.get(self.url, {'reviewer_id': 'abc'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
