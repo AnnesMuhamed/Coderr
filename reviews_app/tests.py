@@ -84,3 +84,37 @@ class ReviewListTests(APITestCase):
     def test_invalid_filter_value(self):
         response = self.client.get(self.url, {'reviewer_id': 'abc'})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ReviewDetailTests(APITestCase):
+
+    def setUp(self):
+        self.business_user = create_user_with_profile('kevin', 'business')
+        self.customer_user = create_user_with_profile('sarah', 'customer')
+        self.other_customer = create_user_with_profile('tom', 'customer')
+        review = create_review(self.customer_user, self.business_user)
+        self.url = reverse('review-detail', kwargs={'pk': review.id})
+
+    def test_reviewer_can_update_review(self):
+        authenticate(self.client, self.customer_user)
+        data = {'rating': 5}
+        response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['rating'], 5)
+
+    def test_other_user_cannot_update_review(self):
+        authenticate(self.client, self.other_customer)
+        data = {'rating': 1}
+        response = self.client.patch(self.url, data, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_reviewer_can_delete_review(self):
+        authenticate(self.client, self.customer_user)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(Review.objects.count(), 0)
+
+    def test_business_user_cannot_delete_review(self):
+        authenticate(self.client, self.business_user)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
