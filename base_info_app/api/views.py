@@ -11,7 +11,7 @@ from reviews_app.models import Review
 class BaseInfoView(APIView):
     """Returns general statistics about the platform."""
 
-    permission_classes = AllowAny
+    permission_classes = [AllowAny]
 
     def get(self, request):
         average = Review.objects.aggregate(Avg('rating'))['rating__avg']
