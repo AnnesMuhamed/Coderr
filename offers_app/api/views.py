@@ -4,7 +4,10 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from offers_app.api.pagination import OfferPagination
-from offers_app.api.permissions import IsBusinessUserOrReadOnly, IsOfferOwnerOrReadOnly
+from offers_app.api.permissions import (
+    IsBusinessUserOrReadOnly,
+    IsOfferOwnerOrReadOnly,
+)
 from offers_app.api.serializers import OfferDetailSerializer, OfferListSerializer, OfferWriteSerializer
 from offers_app.models import Offer, OfferDetail
 

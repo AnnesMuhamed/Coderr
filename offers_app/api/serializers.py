@@ -9,7 +9,7 @@ class OfferDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferDetail
-        fields= [
+        fields = [
             'id', 'title', 'revisions', 'delivery_time_in_days',
             'price', 'features', 'offer_type',
         ]
