@@ -43,12 +43,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 4. Create the database
-
-The migration files are not part of this repository. Create and apply them with:
+### 4. Apply the migrations
 
 ```bash
-python manage.py makemigrations
 python manage.py migrate
 ```
 
