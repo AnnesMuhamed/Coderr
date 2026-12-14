@@ -133,9 +133,9 @@ class OrderDeleteAndCountTests(APITestCase):
         response = self.client.get(reverse('order-count', kwargs=kwargs))
         self.assertEqual(response.data['order_count'], 1)
 
-    def completed_order_count(self):
+    def test_completed_order_count(self):
         authenticate(self.client, self.customer_user)
-        kwargs = {'business_user_id': self.customer_user.id}
+        kwargs = {'business_user_id': self.business_user.id}
         url = reverse('completed-order-count', kwargs=kwargs)
         response = self.client.get(url)
         self.assertEqual(response.data['completed_order_count'], 1)
