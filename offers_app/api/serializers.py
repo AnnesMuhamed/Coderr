@@ -74,11 +74,16 @@ class OfferWriteSerializer(serializers.ModelSerializer):
         ]
 
     def validate_details(self, value):
-        """Ensures that a new offer has exactly three packages."""
+        """Ensures three packages on create and an offer type on update."""
         if self.instance is None and len(value) != 3:
             raise serializers.ValidationError(
                 'An offer must have exactly 3 details.'
             )
+        for detail in value:
+            if 'offer_type' not in detail:
+                raise serializers.ValidationError(
+                    'Each detail needs an offer_type.'
+                )
         return value
 
     def create(self, validated_data):
